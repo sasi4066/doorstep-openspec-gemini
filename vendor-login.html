@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Vendor Portal - Doorstep</title>
+    <style>
+      body {
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
+          Arial, sans-serif;
+        margin: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        background-color: #f8f9fa;
+        color: #212529;
+        padding: 20px;
+      }
+      .container {
+        width: 100%;
+        max-width: 400px;
+        background: white;
+        padding: 30px;
+        border-radius: 12px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      }
+      h1 {
+        font-size: 1.8rem;
+        margin-bottom: 0.5rem;
+        color: #007bff;
+        text-align: center;
+      }
+      p.subtitle {
+        text-align: center;
+        color: #6c757d;
+        margin-bottom: 2rem;
+      }
+      .form-group {
+        margin-bottom: 1.5rem;
+      }
+      label {
+        display: block;
+        margin-bottom: 0.5rem;
+        font-weight: 600;
+      }
+      input[type="text"],
+      input[type="tel"],
+      input[type="number"] {
+        width: 100%;
+        padding: 12px;
+        border: 1px solid #ced4da;
+        border-radius: 8px;
+        box-sizing: border-box;
+        font-size: 1rem;
+      }
+      .pin-input {
+        letter-spacing: 0.5rem;
+        text-align: center;
+      }
+      .checkbox-group {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 1.5rem;
+      }
+      .btn {
+        width: 100%;
+        padding: 12px;
+        font-size: 1.1rem;
+        font-weight: 600;
+        text-decoration: none;
+        border-radius: 8px;
+        border: none;
+        cursor: pointer;
+        transition: background-color 0.2s;
+        margin-bottom: 1rem;
+      }
+      .btn-primary {
+        background-color: #007bff;
+        color: white;
+      }
+      .btn-primary:hover {
+        background-color: #0056b3;
+      }
+      .toggle-link {
+        display: block;
+        text-align: center;
+        color: #007bff;
+        text-decoration: none;
+        font-weight: 500;
+      }
+      .toggle-link:hover {
+        text-decoration: underline;
+      }
+      .error-message {
+        color: #dc3545;
+        background-color: #f8d7da;
+        border: 1px solid #f5c6cb;
+        padding: 10px;
+        border-radius: 8px;
+        margin-bottom: 1.5rem;
+        display: none;
+        font-size: 0.9rem;
+      }
+      .hidden {
+        display: none;
+      }
+      .footer-links {
+        margin-top: 2rem;
+        text-align: center;
+        font-size: 0.9rem;
+      }
+      .footer-links a {
+        color: #6c757d;
+        text-decoration: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>Doorstep</h1>
+      <p class="subtitle" id="form-subtitle">Vendor Login</p>
+
+      <div id="error-box" class="error-message"></div>
+
+      <!-- Login Form -->
+      <form id="login-form">
+        <div class="form-group">
+          <label for="login-mobile">Mobile Number</label>
+          <input
+            type="tel"
+            id="login-mobile"
+            placeholder="Enter 10-digit mobile"
+            required
+            maxlength="10"
+          />
+        </div>
+        <div class="form-group">
+          <label for="login-pin">4-Digit PIN</label>
+          <input
+            type="number"
+            id="login-pin"
+            class="pin-input"
+            placeholder="****"
+            required
+            pattern="[0-9]*"
+            inputmode="numeric"
+          />
+        </div>
+        <div class="checkbox-group">
+          <input type="checkbox" id="stay-logged-in" />
+          <label
+            for="stay-logged-in"
+            style="font-weight: normal; margin-bottom: 0"
+            >Stay logged in</label
+          >
+        </div>
+        <button type="submit" class="btn btn-primary">Login</button>
+        <a href="#" class="toggle-link" id="show-register"
+          >New Vendor? Register here</a
+        >
+      </form>
+
+      <!-- Register Form -->
+      <form id="register-form" class="hidden">
+        <div class="form-group">
+          <label for="reg-name">Business Name</label>
+          <input
+            type="text"
+            id="reg-name"
+            placeholder="e.g. Sai Milk Supply"
+            required
+          />
+        </div>
+        <div class="form-group">
+          <label for="reg-mobile">Mobile Number</label>
+          <input
+            type="tel"
+            id="reg-mobile"
+            placeholder="Enter 10-digit mobile"
+            required
+            maxlength="10"
+          />
+        </div>
+        <div class="form-group">
+          <label for="reg-pin">Create 4-Digit PIN</label>
+          <input
+            type="number"
+            id="reg-pin"
+            class="pin-input"
+            placeholder="****"
+            required
+            pattern="[0-9]*"
+            inputmode="numeric"
+          />
+        </div>
+        <div class="form-group">
+          <label for="reg-confirm-pin">Confirm 4-Digit PIN</label>
+          <input
+            type="number"
+            id="reg-confirm-pin"
+            class="pin-input"
+            placeholder="****"
+            required
+            pattern="[0-9]*"
+            inputmode="numeric"
+          />
+        </div>
+        <button type="submit" class="btn btn-primary">Register</button>
+        <a href="#" class="toggle-link" id="show-login"
+          >Already have an account? Login</a
+        >
+      </form>
+
+      <div class="footer-links">
+      <a href="#" id="forgot-pin">Forgot PIN? Contact Support</a><br /><br />
+      <a href="index.html">← Back to Home</a>
+      </div>
+      </div>
+
+      <script type="importmap">
+      {
+      "imports": {
+        "firebase/app": "https://www.gstatic.com/firebasejs/9.22.1/firebase-app.js",
+        "firebase/firestore": "https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore.js"
+      }
+      }
+      </script>
+      <script type="module">
+      import { initializeApp } from "firebase/app";
+      import {
+      getFirestore,
+      collection,
+      addDoc,
+      query,
+      where,
+      getDocs,
+      } from "firebase/firestore";
+      import firebaseConfig from "./firebase-config.js";
+
+      // Initialize Firebase
+      const app = initializeApp(firebaseConfig);
+      const db = getFirestore(app);
+
+      // UI Elements
+      const loginForm = document.getElementById("login-form");
+      const registerForm = document.getElementById("register-form");
+      const showRegister = document.getElementById("show-register");
+      const showLogin = document.getElementById("show-login");
+      const subtitle = document.getElementById("form-subtitle");
+      const errorBox = document.getElementById("error-box");
+      const forgotPin = document.getElementById("forgot-pin");
+
+      // Toggle Views
+      showRegister.addEventListener("click", (e) => {
+      e.preventDefault();
+      loginForm.classList.add("hidden");
+      registerForm.classList.remove("hidden");
+      subtitle.innerText = "Vendor Registration";
+      errorBox.style.display = "none";
+      forgotPin.classList.add("hidden");
+      });
+
+      showLogin.addEventListener("click", (e) => {
+      e.preventDefault();
+      registerForm.classList.add("hidden");
+      loginForm.classList.remove("hidden");
+      subtitle.innerText = "Vendor Login";
+      errorBox.style.display = "none";
+      forgotPin.classList.remove("hidden");
+      });
+
+      // WhatsApp Recovery
+      forgotPin.addEventListener("click", (e) => {
+      e.preventDefault();
+      const supportNumber = "918971088711"; // Example
+      const message = encodeURIComponent(
+        "Hi Doorstep, I forgot my PIN. Please help!",
+      );
+      window.open(`https://wa.me/${supportNumber}?text=${message}`, "_blank");
+      });
+
+      // Firestore Logic
+      async function saveVendor(name, mobile, pin) {
+      try {
+        const docRef = await addDoc(collection(db, "vendors"), {
+          name,
+          mobile,
+          pin,
+        });
+        return docRef.id;
+      } catch (e) {
+        console.error("Error adding document: ", e);
+        throw e;
+      }
+      }
+
+      async function findVendorByMobile(mobile) {
+      const q = query(
+        collection(db, "vendors"),
+        where("mobile", "==", mobile),
+      );
+      const querySnapshot = await getDocs(q);
+      if (!querySnapshot.empty) {
+        const doc = querySnapshot.docs[0];
+        return { id: doc.id, ...doc.data() };
+      }
+      return null;
+      }
+
+      function setSession(vendorId) {
+      localStorage.setItem("doorstep_session", vendorId);
+      }
+
+      // Handle Registration
+      registerForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = document.getElementById("reg-name").value;
+      const mobile = document.getElementById("reg-mobile").value;
+      const pin = document.getElementById("reg-pin").value;
+      const confirmPin = document.getElementById("reg-confirm-pin").value;
+
+      if (pin !== confirmPin) {
+        showError("PINs do not match!");
+        return;
+      }
+
+      if (pin.length !== 4) {
+        showError("PIN must be 4 digits!");
+        return;
+      }
+
+      try {
+        // Check if vendor already exists
+        const existingVendor = await findVendorByMobile(mobile);
+        if (existingVendor) {
+          showError("Mobile number already registered!");
+          return;
+        }
+
+        const vendorId = await saveVendor(name, mobile, pin);
+        setSession(vendorId);
+        alert("Registration successful! Welcome to Doorstep.");
+        window.location.href = "vendor-dashboard.html";
+      } catch (error) {
+        showError("Registration failed. Please try again.");
+      }
+      });
+
+      // Handle Login
+      loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const mobile = document.getElementById("login-mobile").value;
+      const pin = document.getElementById("login-pin").value;
+      const stayLoggedIn = document.getElementById("stay-logged-in").checked;
+
+      try {
+        const vendor = await findVendorByMobile(mobile);
+
+        if (vendor && vendor.pin === pin) {
+          if (stayLoggedIn) {
+            setSession(vendor.id);
+          }
+          window.location.href = "vendor-dashboard.html";
+        } else {
+          showError("Invalid mobile number or PIN.");
+        }
+      } catch (error) {
+        showError("Login failed. Please try again.");
+      }
+      });
+
+      function showError(msg) {
+      errorBox.innerText = msg;
+      errorBox.style.display = "block";
+      }
+
+      // Check Session on Load
+      window.addEventListener("load", () => {
+      const session = localStorage.getItem("doorstep_session");
+      if (session) {
+        // Future: Verify session with Firestore or redirect
+      }
+      });
+      </script>  </body>
+</html>
