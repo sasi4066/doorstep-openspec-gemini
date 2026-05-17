@@ -166,11 +166,20 @@
       <!-- Register Form -->
       <form id="register-form" class="hidden">
         <div class="form-group">
-          <label for="reg-name">Business Name</label>
+          <label for="reg-business-name">Business Name</label>
           <input
             type="text"
-            id="reg-name"
+            id="reg-business-name"
             placeholder="e.g. Sai Milk Supply"
+            required
+          />
+        </div>
+        <div class="form-group">
+          <label for="reg-owner-name">Owner Name</label>
+          <input
+            type="text"
+            id="reg-owner-name"
+            placeholder="Enter your full name"
             required
           />
         </div>
@@ -183,6 +192,12 @@
             required
             maxlength="10"
           />
+        </div>
+        <div class="form-group">
+          <label for="reg-society">Primary Society</label>
+          <select id="reg-society" required style="width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #ced4da;">
+            <option value="">Select a Society</option>
+          </select>
         </div>
         <div class="form-group">
           <label for="reg-pin">Create 4-Digit PIN</label>
@@ -223,8 +238,9 @@
       <script type="importmap">
       {
       "imports": {
-        "firebase/app": "https://www.gstatic.com/firebasejs/9.22.1/firebase-app.js",
-        "firebase/firestore": "https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore.js"
+        "firebase/app": "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js",
+        "firebase/firestore": "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js",
+        "./security.js": "./security.js"
       }
       }
       </script>
@@ -237,8 +253,12 @@
       query,
       where,
       getDocs,
+      doc,
+      updateDoc,
+      deleteField
       } from "firebase/firestore";
       import firebaseConfig from "./firebase-config.js";
+      import { hashPIN, verifyPIN, generateSalt } from "./security.js";
 
       // Initialize Firebase
       const app = initializeApp(firebaseConfig);
@@ -247,11 +267,28 @@
       // UI Elements
       const loginForm = document.getElementById("login-form");
       const registerForm = document.getElementById("register-form");
+      const societySelect = document.getElementById("reg-society");
       const showRegister = document.getElementById("show-register");
       const showLogin = document.getElementById("show-login");
       const subtitle = document.getElementById("form-subtitle");
       const errorBox = document.getElementById("error-box");
       const forgotPin = document.getElementById("forgot-pin");
+
+      // Populate Societies
+      async function loadSocieties() {
+        try {
+          const querySnapshot = await getDocs(collection(db, "societies"));
+          societySelect.innerHTML = '<option value="">Select a Society</option>';
+          querySnapshot.forEach((doc) => {
+            const opt = document.createElement("option");
+            opt.value = doc.data().name;
+            opt.innerText = doc.data().name;
+            societySelect.appendChild(opt);
+          });
+        } catch (error) {
+          console.error("Error loading societies:", error);
+        }
+      }
 
       // Toggle Views
       showRegister.addEventListener("click", (e) => {
@@ -261,6 +298,7 @@
       subtitle.innerText = "Vendor Registration";
       errorBox.style.display = "none";
       forgotPin.classList.add("hidden");
+      loadSocieties(); // Load societies when switching to register
       });
 
       showLogin.addEventListener("click", (e) => {
@@ -283,18 +321,26 @@
       });
 
       // Firestore Logic
-      async function saveVendor(name, mobile, pin) {
-      try {
-        const docRef = await addDoc(collection(db, "vendors"), {
-          name,
-          mobile,
-          pin,
-        });
-        return docRef.id;
-      } catch (e) {
-        console.error("Error adding document: ", e);
-        throw e;
-      }
+      async function requestVendorRegistration(businessName, ownerName, mobile, society, pin) {
+        try {
+          const salt = generateSalt();
+          const hash = await hashPIN(pin, salt);
+
+          const docRef = await addDoc(collection(db, "registration_requests"), {
+            businessName,
+            name: ownerName,
+            mobile,
+            society,
+            pin_hash: hash,
+            salt: salt,
+            status: "pending",
+            createdAt: new Date().toISOString()
+          });
+          return docRef.id;
+        } catch (e) {
+          console.error("Error adding document: ", e);
+          throw e;
+        }
       }
 
       async function findVendorByMobile(mobile) {
@@ -305,9 +351,22 @@
       const querySnapshot = await getDocs(q);
       if (!querySnapshot.empty) {
         const doc = querySnapshot.docs[0];
-        return { id: doc.id, ...doc.data() };
+        return { id: doc.id, ref: doc.ref, ...doc.data() };
       }
       return null;
+      }
+
+      async function findPendingRequestByMobile(mobile) {
+        const q = query(
+          collection(db, "registration_requests"),
+          where("mobile", "==", mobile),
+          where("status", "==", "pending")
+        );
+        const querySnapshot = await getDocs(q);
+        if (!querySnapshot.empty) {
+          return querySnapshot.docs[0].data();
+        }
+        return null;
       }
 
       function setSession(vendorId) {
@@ -317,8 +376,10 @@
       // Handle Registration
       registerForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const name = document.getElementById("reg-name").value;
+      const businessName = document.getElementById("reg-business-name").value;
+      const ownerName = document.getElementById("reg-owner-name").value;
       const mobile = document.getElementById("reg-mobile").value;
+      const society = document.getElementById("reg-society").value;
       const pin = document.getElementById("reg-pin").value;
       const confirmPin = document.getElementById("reg-confirm-pin").value;
 
@@ -340,10 +401,9 @@
           return;
         }
 
-        const vendorId = await saveVendor(name, mobile, pin);
-        setSession(vendorId);
-        alert("Registration successful! Welcome to Doorstep.");
-        window.location.href = "vendor-dashboard.html";
+        const vendorId = await requestVendorRegistration(businessName, ownerName, mobile, society, pin);
+        alert("Registration request sent! Please wait for Admin approval. We will contact you shortly.");
+        window.location.href = "index.html";
       } catch (error) {
         showError("Registration failed. Please try again.");
       }
@@ -358,16 +418,42 @@
 
       try {
         const vendor = await findVendorByMobile(mobile);
+        let authenticated = false;
 
-        if (vendor && vendor.pin === pin) {
+        if (vendor) {
+          if (vendor.pin_hash && vendor.salt) {
+            // SECURE PATH
+            authenticated = await verifyPIN(pin, vendor.pin_hash, vendor.salt);
+          } else if (vendor.pin === pin) {
+            // MIGRATION PATH
+            const salt = generateSalt();
+            const hash = await hashPIN(pin, salt);
+            
+            await updateDoc(vendor.ref, {
+              pin_hash: hash,
+              salt: salt,
+              pin: deleteField()
+            });
+            authenticated = true;
+          }
+        }
+
+        if (authenticated) {
           if (stayLoggedIn) {
             setSession(vendor.id);
           }
           window.location.href = "vendor-dashboard.html";
         } else {
-          showError("Invalid mobile number or PIN.");
+          // Check for pending request
+          const pendingRequest = await findPendingRequestByMobile(mobile);
+          if (pendingRequest) {
+            showError("Your registration is pending approval. We will contact you soon.");
+          } else {
+            showError("Invalid mobile number or PIN.");
+          }
         }
       } catch (error) {
+        console.error(error);
         showError("Login failed. Please try again.");
       }
       });

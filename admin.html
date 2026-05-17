@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doorstep Admin - Dashboard</title>
+    <style>
+        :root {
+            --primary-color: #007bff;
+            --secondary-color: #6c757d;
+            --success-color: #28a745;
+            --danger-color: #dc3545;
+            --light-bg: #f8f9fa;
+            --dark-text: #212529;
+            --white: #ffffff;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            background-color: var(--light-bg);
+            color: var(--dark-text);
+        }
+
+        .auth-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .auth-card {
+            background: var(--white);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            text-align: center;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .dashboard-container {
+            display: none;
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .tiles-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .tile {
+            background: var(--white);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            transition: transform 0.2s;
+            cursor: pointer;
+        }
+
+        .tile:hover {
+            transform: translateY(-5px);
+        }
+
+        .tile h3 {
+            margin-top: 0;
+            color: var(--primary-color);
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            text-align: center;
+        }
+
+        .metric-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .btn-primary { background: var(--primary-color); color: white; }
+        .btn-danger { background: var(--danger-color); color: white; }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            box-sizing: border-box;
+        }
+
+        #error-msg {
+            color: var(--danger-color);
+            margin-top: 10px;
+            font-size: 0.9rem;
+        }
+
+        .hidden { display: none; }
+    </style>
+    <script type="importmap">
+    {
+      "imports": {
+        "firebase/app": "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js",
+        "firebase/firestore": "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js",
+        "./security.js": "./security.js"
+      }
+    }
+    </script>
+</head>
+<body>
+
+    <!-- Login Phase -->
+    <div id="auth-section" class="auth-container">
+        <form id="login-form" class="auth-card">
+            <h1>Doorstep Admin</h1>
+            <p>Enter 6-digit PIN to access</p>
+            <input type="password" id="admin-pin" placeholder="••••••" maxlength="6" inputmode="numeric" required>
+            <button type="submit" class="btn btn-primary">Login</button>
+            <div id="error-msg"></div>
+        </form>
+    </div>
+
+    <!-- Dashboard Phase -->
+    <div id="dashboard-section" class="dashboard-container">
+        <div class="header">
+            <h1>Admin Dashboard</h1>
+            <button id="logout-btn" class="btn btn-danger">Logout</button>
+        </div>
+
+        <div class="tiles-grid">
+            <div class="tile" id="tile-approvals">
+                <h3>Vendor Approvals</h3>
+                <p><span id="pending-count">0</span> pending requests</p>
+            </div>
+            <div class="tile" id="tile-societies">
+                <h3>Society Management</h3>
+                <p><span id="society-count">0</span> societies registered</p>
+            </div>
+            <div class="tile" id="tile-metrics">
+                <h3>System Metrics</h3>
+                <div class="metrics-grid">
+                    <div>
+                        <div class="metric-value" id="total-vendors">0</div>
+                        <small>Vendors</small>
+                    </div>
+                    <div>
+                        <div class="metric-value" id="total-residents">0</div>
+                        <small>Residents</small>
+                    </div>
+                    <div>
+                        <div class="metric-value" id="total-connections">0</div>
+                        <small>Connections</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section Views (Initially Hidden) -->
+        <div id="view-approvals" class="hidden">
+            <h2>Pending Vendor Approvals</h2>
+            <div id="approvals-list"></div>
+        </div>
+
+        <div id="view-societies" class="hidden">
+            <h2>Manage Societies</h2>
+            <input type="text" id="new-society-name" placeholder="Society Name">
+            <button id="add-society-btn" class="btn btn-primary">Add Society</button>
+            <ul id="societies-list"></ul>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "firebase/app";
+        import { getFirestore, collection, getDocs, doc, getDoc, setDoc, updateDoc, deleteDoc, query, where, deleteField, enableIndexedDbPersistence, addDoc } from "firebase/firestore";
+        import firebaseConfig from "./firebase-config.js";
+        import { hashPIN, verifyPIN, generateSalt } from "./security.js";
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        enableIndexedDbPersistence(db).catch((err) => {
+            if (err.code == 'failed-precondition') {
+                console.warn("Persistence failed: Multiple tabs open");
+            } else if (err.code == 'unimplemented') {
+                console.warn("Persistence not supported by browser");
+            }
+        });
+
+        const authSection = document.getElementById('auth-section');
+        const dashboardSection = document.getElementById('dashboard-section');
+        const loginForm = document.getElementById('login-form');
+        const pinInput = document.getElementById('admin-pin');
+        const logoutBtn = document.getElementById('logout-btn');
+        const errorMsg = document.getElementById('error-msg');
+
+        const approvalsList = document.getElementById('approvals-list');
+        const pendingCountEl = document.getElementById('pending-count');
+
+        const tileApprovals = document.getElementById('tile-approvals');
+        const viewApprovals = document.getElementById('view-approvals');
+
+        const tileSocieties = document.getElementById('tile-societies');
+        const viewSocieties = document.getElementById('view-societies');
+
+        const societiesList = document.getElementById('societies-list');
+        const newSocietyInput = document.getElementById('new-society-name');
+        const addSocietyBtn = document.getElementById('add-society-btn');
+        const societyCountEl = document.getElementById('society-count');
+
+        const tileMetrics = document.getElementById('tile-metrics');
+        const totalVendorsEl = document.getElementById('total-vendors');
+        const totalResidentsEl = document.getElementById('total-residents');
+        const totalConnectionsEl = document.getElementById('total-connections');
+
+        // Simple Session Check
+        if (localStorage.getItem('adminAuthenticated') === 'true') {
+            showDashboard();
+        }
+
+        loginForm.addEventListener('submit', handleLogin);
+        logoutBtn.addEventListener('click', handleLogout);
+
+        tileApprovals.addEventListener('click', () => {
+            hideAllViews();
+            viewApprovals.classList.remove('hidden');
+        });
+
+        tileSocieties.addEventListener('click', () => {
+            hideAllViews();
+            viewSocieties.classList.remove('hidden');
+        });
+
+        tileMetrics.addEventListener('click', () => {
+            hideAllViews();
+            loadMetrics(); // Refresh metrics on click
+        });
+
+        addSocietyBtn.addEventListener('click', handleAddSociety);
+
+        function hideAllViews() {
+            document.getElementById('view-approvals').classList.add('hidden');
+            document.getElementById('view-societies').classList.add('hidden');
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const pinStr = pinInput.value;
+            if (pinStr.length !== 6) {
+                errorMsg.innerText = "Please enter a 6-digit PIN";
+                return;
+            }
+
+            try {
+                // Check against admin/config in Firestore
+                const adminRef = doc(db, "admin", "config");
+                const adminDoc = await getDoc(adminRef);
+                
+                if (!adminDoc.exists()) {
+                    errorMsg.innerText = "Admin configuration missing";
+                    return;
+                }
+
+                const data = adminDoc.data();
+                let authenticated = false;
+
+                if (data.pin_hash && data.salt) {
+                    // SECURE PATH
+                    authenticated = await verifyPIN(pinStr, data.pin_hash, data.salt);
+                } else if (data.pin === parseInt(pinStr)) {
+                    // MIGRATION PATH
+                    const salt = generateSalt();
+                    const hash = await hashPIN(pinStr, salt);
+                    
+                    await updateDoc(adminRef, {
+                        pin_hash: hash,
+                        salt: salt,
+                        pin: deleteField()
+                    });
+                    authenticated = true;
+                }
+
+                if (authenticated) {
+                    localStorage.setItem('adminAuthenticated', 'true');
+                    showDashboard();
+                } else {
+                    errorMsg.innerText = "Invalid Admin PIN";
+                }
+            } catch (error) {
+                console.error("Login error:", error);
+                errorMsg.innerText = "Error connecting to database";
+            }
+        }
+
+        function handleLogout() {
+            localStorage.removeItem('adminAuthenticated');
+            location.reload();
+        }
+
+        function showDashboard() {
+            authSection.style.display = 'none';
+            dashboardSection.style.display = 'block';
+            loadMetrics();
+            loadSocieties();
+            loadPendingVendors();
+        }
+
+        async function loadMetrics() {
+            try {
+                const vendorsSnap = await getDocs(collection(db, "vendors"));
+                const residentsSnap = await getDocs(collection(db, "residents"));
+                const connectionsSnap = await getDocs(collection(db, "connections"));
+
+                totalVendorsEl.innerText = vendorsSnap.size;
+                totalResidentsEl.innerText = residentsSnap.size;
+                totalConnectionsEl.innerText = connectionsSnap.size;
+            } catch (error) {
+                console.error("Error loading metrics:", error);
+            }
+        }
+
+        async function loadPendingVendors() {
+            const q = query(collection(db, "registration_requests"), where("status", "==", "pending"));
+            const querySnapshot = await getDocs(q);
+            approvalsList.innerHTML = '';
+            let count = 0;
+            querySnapshot.forEach((doc) => {
+                count++;
+                const request = doc.data();
+                const div = document.createElement('div');
+                div.className = 'tile';
+                div.style.marginBottom = '10px';
+                div.innerHTML = `
+                    <strong>${request.businessName}</strong> (${request.name})<br>
+                    Mobile: ${request.mobile} | Society: ${request.society}<br>
+                    <button class="btn btn-primary btn-sm" onclick="window.updateVendorStatus('${doc.id}', 'approved')">Approve</button>
+                    <button class="btn btn-danger btn-sm" onclick="window.updateVendorStatus('${doc.id}', 'rejected')">Reject</button>
+                `;
+                approvalsList.appendChild(div);
+            });
+            pendingCountEl.innerText = count;
+        }
+
+        window.updateVendorStatus = async (id, status) => {
+            const action = status === 'approved' ? 'approve' : 'reject';
+            if (confirm(`Are you sure you want to ${action} this vendor request?`)) {
+                try {
+                    const requestRef = doc(db, "registration_requests", id);
+                    const requestSnap = await getDoc(requestRef);
+                    
+                    if (!requestSnap.exists()) {
+                        alert("Request not found");
+                        return;
+                    }
+
+                    const requestData = requestSnap.data();
+
+                    if (status === 'approved') {
+                        // Create active vendor
+                        await addDoc(collection(db, "vendors"), {
+                            businessName: requestData.businessName,
+                            name: requestData.name,
+                            mobile: requestData.mobile,
+                            society: requestData.society,
+                            pin_hash: requestData.pin_hash,
+                            salt: requestData.salt,
+                            status: 'approved',
+                            approvedAt: new Date().toISOString()
+                        });
+                    }
+
+                    // Update request status
+                    await updateDoc(requestRef, { status });
+                    
+                    loadPendingVendors();
+                    loadMetrics();
+                } catch (error) {
+                    console.error("Error updating vendor status:", error);
+                    alert("Operation failed. Check console for details.");
+                }
+            }
+        };
+
+        async function loadSocieties() {
+            const querySnapshot = await getDocs(collection(db, "societies"));
+            societiesList.innerHTML = '';
+            let count = 0;
+            querySnapshot.forEach((doc) => {
+                count++;
+                const li = document.createElement('li');
+                li.innerHTML = `
+                    ${doc.data().name} 
+                    <button class="btn btn-danger btn-sm" onclick="window.deleteSociety('${doc.id}')">Delete</button>
+                `;
+                societiesList.appendChild(li);
+            });
+            societyCountEl.innerText = count;
+        }
+
+        async function handleAddSociety() {
+            const name = newSocietyInput.value.trim();
+            if (!name) return;
+
+            try {
+                await setDoc(doc(collection(db, "societies")), { name });
+                newSocietyInput.value = '';
+                loadSocieties();
+            } catch (error) {
+                console.error("Error adding society:", error);
+            }
+        }
+
+        window.deleteSociety = async (id) => {
+            if (confirm("Are you sure you want to delete this society?")) {
+                try {
+                    await deleteDoc(doc(db, "societies", id));
+                    loadSocieties();
+                } catch (error) {
+                    console.error("Error deleting society:", error);
+                }
+            }
+        };
+
+    </script>
+</body>
+</html>

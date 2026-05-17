@@ -1,5 +1,4 @@
 // Firebase configuration
-// REPLACE WITH YOUR ACTUAL CONFIG
 const firebaseConfig = {
   apiKey: "AIzaSyBDIkjPvfVcR-rr8tTF7TYaANTeG7DzGX8",
   authDomain: "doorstep-1404.firebaseapp.com",

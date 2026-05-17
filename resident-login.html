@@ -1,13 +1,525 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Resident Login - Doorstep</title>
-</head>
-<body>
-    <h1>Resident Login</h1>
-    <p>Placeholder for resident login/signup.</p>
-    <a href="index.html">Back to Home</a>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Resident Portal - Doorstep</title>
+    <style>
+      body {
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
+          Arial, sans-serif;
+        margin: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        background-color: #f8f9fa;
+        color: #212529;
+        padding: 20px;
+      }
+      .container {
+        width: 100%;
+        max-width: 400px;
+        background: white;
+        padding: 30px;
+        border-radius: 12px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      }
+      h1 {
+        font-size: 1.8rem;
+        margin-bottom: 0.5rem;
+        color: #28a745;
+        text-align: center;
+      }
+      p.subtitle {
+        text-align: center;
+        color: #6c757d;
+        margin-bottom: 2rem;
+      }
+      .form-group {
+        margin-bottom: 1.5rem;
+      }
+      label {
+        display: block;
+        margin-bottom: 0.5rem;
+        font-weight: 600;
+      }
+      input[type="text"],
+      input[type="tel"],
+      input[type="number"] {
+        width: 100%;
+        padding: 12px;
+        border: 1px solid #ced4da;
+        border-radius: 8px;
+        box-sizing: border-box;
+        font-size: 1rem;
+      }
+      .pin-input {
+        letter-spacing: 0.5rem;
+        text-align: center;
+      }
+      .checkbox-group {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 1.5rem;
+      }
+      .btn {
+        width: 100%;
+        padding: 12px;
+        font-size: 1.1rem;
+        font-weight: 600;
+        text-decoration: none;
+        border-radius: 8px;
+        border: none;
+        cursor: pointer;
+        transition: background-color 0.2s;
+        margin-bottom: 1rem;
+      }
+      .btn-primary {
+        background-color: #28a745;
+        color: white;
+      }
+      .btn-primary:hover {
+        background-color: #218838;
+      }
+      .toggle-link {
+        display: block;
+        text-align: center;
+        color: #28a745;
+        text-decoration: none;
+        font-weight: 500;
+      }
+      .toggle-link:hover {
+        text-decoration: underline;
+      }
+      .error-message {
+        color: #dc3545;
+        background-color: #f8d7da;
+        border: 1px solid #f5c6cb;
+        padding: 10px;
+        border-radius: 8px;
+        margin-bottom: 1.5rem;
+        display: none;
+        font-size: 0.9rem;
+      }
+      .hidden {
+        display: none;
+      }
+      .footer-links {
+        margin-top: 2rem;
+        text-align: center;
+        font-size: 0.9rem;
+      }
+      .footer-links a {
+        color: #6c757d;
+        text-decoration: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>Doorstep</h1>
+      <p class="subtitle" id="form-subtitle">Resident Login</p>
+
+      <div id="error-box" class="error-message"></div>
+
+      <!-- Login Form -->
+      <form id="login-form">
+        <div class="form-group">
+          <label for="login-mobile">Mobile Number</label>
+          <input
+            type="tel"
+            id="login-mobile"
+            placeholder="Enter 10-digit mobile"
+            required
+            maxlength="10"
+          />
+        </div>
+        <div class="form-group">
+          <label for="login-pin">4-Digit PIN</label>
+          <input
+            type="number"
+            id="login-pin"
+            class="pin-input"
+            placeholder="****"
+            required
+            pattern="[0-9]*"
+            inputmode="numeric"
+          />
+        </div>
+        <div class="checkbox-group">
+          <input type="checkbox" id="stay-logged-in" />
+          <label
+            for="stay-logged-in"
+            style="font-weight: normal; margin-bottom: 0"
+            >Stay logged in</label
+          >
+        </div>
+        <button type="submit" class="btn btn-primary">Login</button>
+        <a href="#" class="toggle-link" id="show-register"
+          >New Resident? Register here</a
+        >
+      </form>
+
+      <!-- Register Form -->
+      <form id="register-form" class="hidden">
+        <div class="form-group">
+          <label for="reg-name">Full Name</label>
+          <input
+            type="text"
+            id="reg-name"
+            placeholder="e.g. Jane Doe"
+            required
+          />
+        </div>
+        <div class="form-group">
+          <label for="reg-mobile">Mobile Number</label>
+          <input
+            type="tel"
+            id="reg-mobile"
+            placeholder="Enter 10-digit mobile"
+            required
+            maxlength="10"
+          />
+        </div>
+        <div class="form-group">
+          <label for="reg-flat">Flat/House Number</label>
+          <input
+            type="text"
+            id="reg-flat"
+            placeholder="e.g. A-402"
+            required
+          />
+        </div>
+        <div class="form-group">
+          <label for="reg-society">Society</label>
+          <select id="reg-society" required style="width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #ced4da; font-size: 1rem;">
+            <option value="">Select a Society</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="reg-vendor">Verify via Vendor</label>
+          <select id="reg-vendor" required disabled style="width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #ced4da; font-size: 1rem;">
+            <option value="">Select a Vendor</option>
+          </select>
+          <p style="font-size: 0.8rem; color: #6c757d; margin-top: 5px;">This vendor will verify your address on their first delivery.</p>
+        </div>
+        <div class="form-group">
+          <label for="reg-pin">Create 4-Digit PIN</label>
+          <input
+            type="number"
+            id="reg-pin"
+            class="pin-input"
+            placeholder="****"
+            required
+            pattern="[0-9]*"
+            inputmode="numeric"
+          />
+        </div>
+        <div class="form-group">
+          <label for="reg-confirm-pin">Confirm 4-Digit PIN</label>
+          <input
+            type="number"
+            id="reg-confirm-pin"
+            class="pin-input"
+            placeholder="****"
+            required
+            pattern="[0-9]*"
+            inputmode="numeric"
+          />
+        </div>
+        <button type="submit" class="btn btn-primary">Register</button>
+        <a href="#" class="toggle-link" id="show-login"
+          >Already have an account? Login</a
+        >
+      </form>
+
+      <div class="footer-links">
+        <a href="index.html">← Back to Home</a>
+      </div>
+    </div>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "firebase/app": "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js",
+          "firebase/firestore": "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js",
+          "./security.js": "./security.js"
+        }
+      }
+    </script>
+    <script type="module">
+      import { initializeApp } from "firebase/app";
+      import {
+        getFirestore,
+        collection,
+        addDoc,
+        query,
+        where,
+        getDocs,
+        doc,
+        getDoc,
+        updateDoc,
+        deleteField
+      } from "firebase/firestore";
+      import firebaseConfig from "./firebase-config.js";
+      import { hashPIN, verifyPIN, generateSalt } from "./security.js";
+
+      // Initialize Firebase
+      const app = initializeApp(firebaseConfig);
+      const db = getFirestore(app);
+
+      // UI Elements
+      const loginForm = document.getElementById("login-form");
+      const registerForm = document.getElementById("register-form");
+      const showRegister = document.getElementById("show-register");
+      const showLogin = document.getElementById("show-login");
+      const subtitle = document.getElementById("form-subtitle");
+      const errorBox = document.getElementById("error-box");
+      const societySelect = document.getElementById("reg-society");
+      const vendorSelect = document.getElementById("reg-vendor");
+
+      // Populate Societies
+      async function loadSocieties() {
+        try {
+          const querySnapshot = await getDocs(collection(db, "societies"));
+          societySelect.innerHTML = '<option value="">Select a Society</option>';
+          querySnapshot.forEach((doc) => {
+            const opt = document.createElement("option");
+            opt.value = doc.data().name;
+            opt.innerText = doc.data().name;
+            societySelect.appendChild(opt);
+          });
+        } catch (error) {
+          console.error("Error loading societies:", error);
+        }
+      }
+
+      // Populate Vendors by Society
+      async function loadVendorsBySociety(societyName) {
+        if (!societyName) {
+          vendorSelect.innerHTML = '<option value="">Select a Vendor</option>';
+          vendorSelect.disabled = true;
+          return;
+        }
+
+        try {
+          vendorSelect.innerHTML = '<option value="">Loading vendors...</option>';
+          vendorSelect.disabled = true;
+
+          const q = query(collection(db, "vendors"), where("society", "==", societyName));
+          const querySnapshot = await getDocs(q);
+          
+          vendorSelect.innerHTML = '<option value="">Select a Vendor</option>';
+          if (querySnapshot.empty) {
+            vendorSelect.innerHTML = '<option value="">No vendors found for this society</option>';
+          } else {
+            querySnapshot.forEach((doc) => {
+              const data = doc.data();
+              const opt = document.createElement("option");
+              opt.value = doc.id;
+              opt.innerText = `${data.businessName} (${data.name})`;
+              vendorSelect.appendChild(opt);
+            });
+            vendorSelect.disabled = false;
+          }
+        } catch (error) {
+          console.error("Error loading vendors:", error);
+          vendorSelect.innerHTML = '<option value="">Error loading vendors</option>';
+        }
+      }
+
+      societySelect.addEventListener("change", (e) => {
+        loadVendorsBySociety(e.target.value);
+      });
+
+      // Toggle Views
+      showRegister.addEventListener("click", (e) => {
+        e.preventDefault();
+        loginForm.classList.add("hidden");
+        registerForm.classList.remove("hidden");
+        subtitle.innerText = "Resident Registration";
+        errorBox.style.display = "none";
+        loadSocieties(); // Load societies when switching to register
+      });
+
+      showLogin.addEventListener("click", (e) => {
+        e.preventDefault();
+        registerForm.classList.add("hidden");
+        loginForm.classList.remove("hidden");
+        subtitle.innerText = "Resident Login";
+        errorBox.style.display = "none";
+      });
+
+      function showError(msg) {
+        errorBox.innerText = msg;
+        errorBox.style.display = "block";
+      }
+
+      // Firestore Logic
+      async function saveResidentRequest(name, mobile, flat, society, selectedVendorId, pin) {
+        try {
+          const salt = generateSalt();
+          const hash = await hashPIN(pin, salt);
+
+          const docRef = await addDoc(collection(db, "resident_requests"), {
+            name,
+            mobile,
+            flat,
+            society,
+            selectedVendorId,
+            pin_hash: hash,
+            salt: salt,
+            status: "pending",
+            createdAt: new Date().toISOString()
+          });
+          return docRef.id;
+        } catch (e) {
+          console.error("Error adding document: ", e);
+          throw e;
+        }
+      }
+
+      async function findResidentByMobile(mobile) {
+        const q = query(
+          collection(db, "residents"),
+          where("mobile", "==", mobile),
+        );
+        const querySnapshot = await getDocs(q);
+        if (!querySnapshot.empty) {
+          const doc = querySnapshot.docs[0];
+          return { id: doc.id, ref: doc.ref, ...doc.data() };
+        }
+        return null;
+      }
+
+      async function findResidentRequestByMobile(mobile) {
+        const q = query(
+          collection(db, "resident_requests"),
+          where("mobile", "==", mobile),
+          where("status", "==", "pending")
+        );
+        const querySnapshot = await getDocs(q);
+        if (!querySnapshot.empty) {
+          return querySnapshot.docs[0].data();
+        }
+        return null;
+      }
+
+      function setSession(residentId) {
+        localStorage.setItem("doorstep_resident_session", residentId);
+      }
+
+      // Handle Registration
+      registerForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const name = document.getElementById("reg-name").value;
+        const mobile = document.getElementById("reg-mobile").value;
+        const flat = document.getElementById("reg-flat").value;
+        const society = document.getElementById("reg-society").value;
+        const vendorId = vendorSelect.value;
+        const pin = document.getElementById("reg-pin").value;
+        const confirmPin = document.getElementById("reg-confirm-pin").value;
+
+        if (pin !== confirmPin) {
+          showError("PINs do not match!");
+          return;
+        }
+
+        if (pin.length !== 4) {
+          showError("PIN must be 4 digits!");
+          return;
+        }
+
+        if (!vendorId) {
+          showError("Please select a vendor to verify your address.");
+          return;
+        }
+
+        try {
+          // Check if resident already exists
+          const existingResident = await findResidentByMobile(mobile);
+          if (existingResident) {
+            showError("Mobile number already registered!");
+            return;
+          }
+
+          // Check if request already pending
+          const pendingRequest = await findResidentRequestByMobile(mobile);
+          if (pendingRequest) {
+            showError("Your registration is already pending approval.");
+            return;
+          }
+
+          await saveResidentRequest(name, mobile, flat, society, vendorId, pin);
+          alert("Registration request sent! Please wait for your selected vendor to approve your account.");
+          location.reload(); 
+        } catch (error) {
+          console.error("Registration error:", error);
+          showError("Registration failed. Please try again.");
+        }
+      });
+
+      // Handle Login
+      loginForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const mobile = document.getElementById("login-mobile").value;
+        const pin = document.getElementById("login-pin").value;
+        const stayLoggedIn = document.getElementById("stay-logged-in").checked;
+
+        try {
+          const resident = await findResidentByMobile(mobile);
+          let authenticated = false;
+
+          if (resident) {
+            if (resident.pin_hash && resident.salt) {
+              // SECURE PATH
+              authenticated = await verifyPIN(pin, resident.pin_hash, resident.salt);
+            } else if (resident.pin === pin) {
+              // MIGRATION PATH
+              const salt = generateSalt();
+              const hash = await hashPIN(pin, salt);
+              
+              await updateDoc(resident.ref, {
+                pin_hash: hash,
+                salt: salt,
+                pin: deleteField()
+              });
+              authenticated = true;
+            }
+          }
+
+          if (authenticated) {
+            setSession(resident.id);
+            window.location.href = "resident-dashboard.html";
+          } else {
+            // Check for pending request
+            const pendingRequest = await findResidentRequestByMobile(mobile);
+            if (pendingRequest) {
+              // Fetch vendor name for a friendly message
+              const vendorSnap = await getDoc(doc(db, "vendors", pendingRequest.selectedVendorId));
+              const vendorName = vendorSnap.exists() ? (vendorSnap.data().businessName || vendorSnap.data().name) : "your selected vendor";
+              showError(`Your account is pending approval from ${vendorName}.`);
+            } else {
+              showError("Invalid mobile number or PIN.");
+            }
+          }
+        } catch (error) {
+          showError("Login failed. Please try again.");
+        }
+      });
+
+      // Check Session on Load
+      window.addEventListener("load", () => {
+        const session = localStorage.getItem("doorstep_resident_session");
+        if (session) {
+          // Future: Verify session with Firestore or redirect
+          // For now, redirect to dashboard
+          window.location.href = "resident-dashboard.html";
+        }
+      });
+    </script>
+  </body>
 </html>

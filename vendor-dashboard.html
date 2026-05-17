@@ -1,0 +1,721 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Vendor Dashboard - Doorstep</title>
+    <style>
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        margin: 0;
+        padding: 20px;
+        background-color: #f8f9fa;
+      }
+      .container {
+        max-width: 600px;
+        margin: 0 auto;
+        background: white;
+        padding: 20px;
+        border-radius: 12px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      }
+      h1 { color: #007bff; margin-bottom: 20px; }
+      .section { margin-bottom: 30px; }
+      h2 { font-size: 1.2rem; color: #495057; border-bottom: 1px solid #dee2e6; padding-bottom: 10px; margin-bottom: 15px; }
+      .list { list-style: none; padding: 0; }
+      .item {
+        padding: 15px;
+        border: 1px solid #eee;
+        border-radius: 8px;
+        margin-bottom: 10px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .info h3 { margin: 0; font-size: 1rem; }
+      .info p { margin: 5px 0 0; color: #6c757d; font-size: 0.85rem; }
+      .btn {
+        padding: 8px 16px;
+        border-radius: 6px;
+        border: none;
+        cursor: pointer;
+        font-weight: 600;
+      }
+      .btn-approve { background-color: #28a745; color: white; }
+      .btn-approve:hover { background-color: #218838; }
+      .btn-danger { background-color: #dc3545; color: white; }
+      .btn-danger:hover { background-color: #c82333; }
+      .form-inline { display: flex; gap: 10px; margin-bottom: 20px; }
+      .form-inline input { flex: 1; padding: 10px; border: 1px solid #ced4da; border-radius: 8px; }
+      .subscription-controls { display: flex; gap: 10px; margin-top: 10px; align-items: center; width: 100%; }
+      .subscription-controls select, .subscription-controls input { padding: 5px; border-radius: 4px; border: 1px solid #ddd; }
+      .loadup-item { font-size: 1.1rem; font-weight: bold; margin-bottom: 5px; }
+      .delivery-card { border: 2px solid #007bff; padding: 20px; border-radius: 12px; margin-bottom: 20px; background: #f0f7ff; }
+      .delivery-card.delivered { border-color: #28a745; background: #f2fff5; opacity: 0.8; }
+      .sku-swap { margin-top: 10px; display: flex; gap: 10px; align-items: center; }
+      
+      /* Tile Grid System */
+      .tile-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        gap: 15px;
+        margin-bottom: 30px;
+      }
+      .tile {
+        padding: 20px;
+        border-radius: 12px;
+        color: white;
+        text-align: center;
+        cursor: pointer;
+        transition: transform 0.2s, box-shadow 0.2s;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        min-height: 120px;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+      }
+      .tile:hover { transform: translateY(-5px); box-shadow: 0 6px 12px rgba(0,0,0,0.15); }
+      .tile h3 { margin: 0; font-size: 0.9rem; text-transform: uppercase; opacity: 0.9; }
+      .tile .metric { font-size: 1.8rem; font-weight: bold; margin-top: 10px; }
+      
+      .tile-blue { background-color: #007bff; }
+      .tile-green { background-color: #28a745; }
+      .tile-yellow { background-color: #ffc107; color: #212529; }
+      .tile-purple { background-color: #6f42c1; }
+      
+      .back-btn {
+        margin-bottom: 20px;
+        display: inline-block;
+        color: #6c757d;
+        text-decoration: none;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .back-btn:hover { text-decoration: underline; }
+
+      .hidden { display: none; }
+
+      .logout {
+        display: block;
+        margin-top: 20px;
+        text-align: center;
+        color: #6c757d;
+        text-decoration: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>Vendor Dashboard</h1>
+
+      <!-- Dashboard Landing (Tiles) -->
+      <div id="dashboard-tiles" class="tile-grid">
+        <div class="tile tile-blue" onclick="showView('daily-run-section')">
+          <h3>Daily Run</h3>
+          <div class="metric" id="metric-daily">...</div>
+        </div>
+        <div class="tile tile-yellow" onclick="showView('resident-approvals-section')">
+          <h3>Res. Approvals</h3>
+          <div class="metric" id="metric-res-approvals">...</div>
+        </div>
+        <div class="tile tile-yellow" onclick="showView('connection-requests-section')">
+          <h3>Conn. Requests</h3>
+          <div class="metric" id="metric-conn-requests">...</div>
+        </div>
+        <div class="tile tile-green" onclick="showView('customers-section')">
+          <h3>My Customers</h3>
+          <div class="metric" id="metric-customers">...</div>
+        </div>
+        <div class="tile tile-purple" onclick="showView('sku-catalog-section')">
+          <h3>SKU Catalog</h3>
+          <div class="metric" id="metric-skus">...</div>
+        </div>
+      </div>
+
+      <div class="section hidden" id="daily-run-section">
+        <a href="#" class="back-btn" onclick="showDashboard()">← Back to Dashboard</a>
+        <h2>Daily Delivery Run</h2>
+        <div id="load-up-summary" class="section" style="background: #fff; padding: 15px; border-radius: 8px; border: 1px solid #ddd;">
+          <h3>Today's Load-Up</h3>
+          <div id="load-up-list">Loading inventory summary...</div>
+        </div>
+        <h3>Delivery Queue</h3>
+        <div id="delivery-queue">Loading queue...</div>
+      </div>
+
+      <div class="section hidden" id="sku-catalog-section">
+        <a href="#" class="back-btn" onclick="showDashboard()">← Back to Dashboard</a>
+        <h2>My SKU Catalog</h2>
+        <div class="form-inline">
+          <input type="text" id="sku-name" placeholder="SKU Name (e.g. Full Cream Milk)" />
+          <input type="number" id="sku-rate" placeholder="Rate (e.g. 65)" />
+          <button class="btn btn-approve" id="add-sku-btn">Add SKU</button>
+        </div>
+        <ul id="sku-list" class="list">
+          <li>Loading...</li>
+        </ul>
+      </div>
+
+      <div class="section hidden" id="resident-approvals-section">
+        <a href="#" class="back-btn" onclick="showDashboard()">← Back to Dashboard</a>
+        <h2>New Resident Approvals (Vouching)</h2>
+        <ul id="resident-approvals" class="list">
+          <li>Loading...</li>
+        </ul>
+      </div>
+
+      <div class="section hidden" id="connection-requests-section">
+        <a href="#" class="back-btn" onclick="showDashboard()">← Back to Dashboard</a>
+        <h2>Pending Resident Connection Requests</h2>
+        <ul id="pending-requests" class="list">
+          <li>Loading...</li>
+        </ul>
+      </div>
+
+      <div class="section hidden" id="customers-section">
+        <a href="#" class="back-btn" onclick="showDashboard()">← Back to Dashboard</a>
+        <h2>My Customers</h2>
+        <ul id="customer-list" class="list">
+          <li>Loading...</li>
+        </ul>
+      </div>
+
+      <a href="#" id="logout-btn" class="logout">Logout</a>
+    </div>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "firebase/app": "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js",
+          "firebase/firestore": "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js"
+        }
+      }
+    </script>
+    <script type="module">
+      import { initializeApp } from "firebase/app";
+      import {
+        getFirestore,
+        collection,
+        query,
+        where,
+        getDocs,
+        doc,
+        updateDoc,
+        getDoc,
+        addDoc,
+        deleteDoc,
+        enableIndexedDbPersistence
+      } from "firebase/firestore";
+      import firebaseConfig from "./firebase-config.js";
+
+      const app = initializeApp(firebaseConfig);
+      const db = getFirestore(app);
+
+      enableIndexedDbPersistence(db).catch((err) => {
+        if (err.code == 'failed-precondition') {
+          console.warn("Persistence failed: Multiple tabs open");
+        } else if (err.code == 'unimplemented') {
+          console.warn("Persistence not supported by browser");
+        }
+      });
+
+      const vendorId = localStorage.getItem("doorstep_session");
+      if (!vendorId) {
+        window.location.href = "vendor-login.html";
+      }
+
+      const skuList = document.getElementById("sku-list");
+      const addSkuBtn = document.getElementById("add-sku-btn");
+      const skuNameInput = document.getElementById("sku-name");
+      const skuRateInput = document.getElementById("sku-rate");
+
+      const residentRequestList = document.getElementById("resident-approvals");
+      const pendingList = document.getElementById("pending-requests");
+      const customerList = document.getElementById("customer-list");
+      const logoutBtn = document.getElementById("logout-btn");
+
+      let allSkus = [];
+      let connections = [];
+
+      // Navigation Controller
+      function showView(viewId) {
+        document.getElementById("dashboard-tiles").classList.add("hidden");
+        document.querySelectorAll(".section").forEach(s => s.classList.add("hidden"));
+        const target = document.getElementById(viewId);
+        if (target) {
+          target.classList.remove("hidden");
+        }
+      }
+
+      function showDashboard() {
+        document.querySelectorAll(".section").forEach(s => s.classList.add("hidden"));
+        document.getElementById("dashboard-tiles").classList.remove("hidden");
+        updateVendorMetrics();
+      }
+
+      window.showView = showView; // Make global for onclick
+      window.showDashboard = showDashboard;
+
+      // Real-time Metrics
+      async function updateVendorMetrics() {
+        try {
+          const [resReqs, connReqs, skus, activeConns] = await Promise.all([
+            getDocs(query(collection(db, "resident_requests"), where("selectedVendorId", "==", vendorId), where("status", "==", "pending"))),
+            getDocs(query(collection(db, "connection_requests"), where("vendorId", "==", vendorId), where("status", "==", "pending"))),
+            getDocs(query(collection(db, "skus"), where("vendorId", "==", vendorId))),
+            getDocs(query(collection(db, "connection_requests"), where("vendorId", "==", vendorId), where("status", "==", "approved")))
+          ]);
+
+          document.getElementById('metric-res-approvals').innerText = resReqs.size;
+          document.getElementById('metric-conn-requests').innerText = connReqs.size;
+          document.getElementById('metric-skus').innerText = skus.size;
+          document.getElementById('metric-customers').innerText = activeConns.size;
+          document.getElementById('metric-daily').innerText = activeConns.size > 0 ? "Open" : "0";
+        } catch (error) {
+          console.error("Error updating metrics:", error);
+        }
+      }
+
+      logoutBtn.addEventListener("click", () => {
+        localStorage.removeItem("doorstep_session");
+        window.location.href = "vendor-login.html";
+      });
+
+      // Resident Verification Logic
+      async function loadResidentRequests() {
+        try {
+          const q = query(
+            collection(db, "resident_requests"),
+            where("selectedVendorId", "==", vendorId),
+            where("status", "==", "pending")
+          );
+          const snap = await getDocs(q);
+          
+          residentRequestList.innerHTML = "";
+          if (snap.empty) {
+            residentRequestList.innerHTML = "<li>No new resident requests.</li>";
+          } else {
+            for (const requestDoc of snap.docs) {
+              const data = requestDoc.data();
+              const li = document.createElement("li");
+              li.className = "item";
+              li.style.flexDirection = "column";
+              li.style.alignItems = "flex-start";
+              
+              const skuOptions = allSkus.map(s => `<option value="${s.id}">${s.name} (₹${s.rate})</option>`).join("");
+
+              li.innerHTML = `
+                <div class="info" style="width: 100%; display: flex; justify-content: space-between;">
+                  <div>
+                    <h3>${data.name}</h3>
+                    <p>Flat: ${data.flat} | Society: ${data.society}</p>
+                    <p>Mobile: ${data.mobile}</p>
+                  </div>
+                  <button class="btn btn-approve approve-resident-btn" data-id="${requestDoc.id}">Verify & Approve</button>
+                </div>
+              `;
+              residentRequestList.appendChild(li);
+            }
+          }
+        } catch (error) {
+          console.error(error);
+          residentRequestList.innerHTML = "<li>Error loading resident requests.</li>";
+        }
+      }
+
+      // Approve Resident logic
+      residentRequestList.addEventListener("click", async (e) => {
+        if (e.target.classList.contains("approve-resident-btn")) {
+          const requestId = e.target.getAttribute("data-id");
+          const btn = e.target;
+
+          btn.disabled = true;
+          btn.innerText = "Approving...";
+
+          try {
+            const requestRef = doc(db, "resident_requests", requestId);
+            const requestSnap = await getDoc(requestRef);
+            const data = requestSnap.data();
+
+            // 1. Create active Resident
+            const residentRef = await addDoc(collection(db, "residents"), {
+              name: data.name,
+              mobile: data.mobile,
+              flat: data.flat,
+              society: data.society,
+              pin_hash: data.pin_hash,
+              salt: data.salt,
+              status: "verified",
+              verifiedBy: vendorId,
+              verifiedAt: new Date().toISOString()
+            });
+
+            // 2. Create approved Connection (Empty defaults)
+            await addDoc(collection(db, "connection_requests"), {
+              residentId: residentRef.id,
+              vendorId: vendorId,
+              status: "approved",
+              approvedAt: new Date().toISOString()
+            });
+
+            // 3. Mark request as approved
+            await updateDoc(requestRef, { status: "approved" });
+
+            alert("Resident verified and connection established!");
+            loadResidentRequests();
+            loadRequests();
+            loadCustomers();
+          } catch (error) {
+            console.error(error);
+            alert("Failed to approve resident.");
+            btn.disabled = false;
+            btn.innerText = "Verify & Approve";
+          }
+        }
+      });
+
+      // Daily Run Logic
+      async function loadDailyRun() {
+        const loadUpList = document.getElementById("load-up-list");
+        const deliveryQueue = document.getElementById("delivery-queue");
+        
+        try {
+          const q = query(
+            collection(db, "connection_requests"),
+            where("vendorId", "==", vendorId),
+            where("status", "==", "approved")
+          );
+          const snap = await getDocs(q);
+          connections = snap.docs.map(d => ({ id: d.id, ref: d.ref, ...d.data() }));
+
+          if (connections.length === 0) {
+            loadUpList.innerHTML = "No active connections.";
+            deliveryQueue.innerHTML = "Queue is empty.";
+            return;
+          }
+
+          // Aggregate Inventory
+          const inventory = {};
+          connections.forEach(c => {
+            const sku = allSkus.find(s => s.id === c.defaultSkuId);
+            if (sku) {
+              inventory[sku.name] = (inventory[sku.name] || 0) + c.defaultQty;
+            }
+          });
+
+          loadUpList.innerHTML = Object.entries(inventory)
+            .map(([name, qty]) => `<div class="loadup-item">${name}: ${qty}</div>`)
+            .join("");
+
+          // Build Queue
+          deliveryQueue.innerHTML = "";
+          
+          // Sort by Society then Flat (simple alpha sort for now)
+          const sorted = [...connections].sort((a, b) => {
+            // We need resident details for sorting
+            return 0; 
+          });
+
+          for (const conn of connections) {
+            const residentSnap = await getDoc(doc(db, "residents", conn.residentId));
+            conn.resident = residentSnap.exists() ? residentSnap.data() : { name: "Unknown", flat: "N/A" };
+          }
+
+          connections.sort((a, b) => {
+            const socA = a.resident.society || "";
+            const socB = b.resident.society || "";
+            if (socA !== socB) return socA.localeCompare(socB);
+            return a.resident.flat.localeCompare(b.resident.flat);
+          });
+
+          const today = new Date().toISOString().split("T")[0];
+
+          for (const conn of connections) {
+            const card = document.createElement("div");
+            card.className = "delivery-card";
+            card.id = `delivery-${conn.id}`;
+
+            const defaultSku = allSkus.find(s => s.id === conn.defaultSkuId);
+            const skuOptions = allSkus.map(s => `<option value="${s.id}" ${s.id === conn.defaultSkuId ? "selected" : ""}>${s.name} (₹${s.rate})</option>`).join("");
+
+            card.innerHTML = `
+              <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                <div>
+                  <strong>${conn.resident.name}</strong><br>
+                  Flat: ${conn.resident.flat} | Society: ${conn.resident.society}
+                </div>
+                <button class="btn btn-approve deliver-btn" data-id="${conn.id}">Mark Delivered</button>
+              </div>
+              <div class="sku-swap" id="sku-swap-${conn.id}">
+                <small>SKU:</small>
+                <select class="sku-select" style="font-size: 0.8rem;">
+                  ${skuOptions}
+                </select>
+                <small>Qty:</small>
+                <input type="number" class="qty-input" value="${conn.defaultQty}" style="width: 40px; font-size: 0.8rem;" />
+              </div>
+            `;
+            deliveryQueue.appendChild(card);
+          }
+
+        } catch (error) {
+          console.error(error);
+          deliveryQueue.innerHTML = "Error loading daily run.";
+        }
+      }
+
+      // Handle Delivery
+      document.getElementById("delivery-queue").addEventListener("click", async (e) => {
+        if (e.target.classList.contains("deliver-btn")) {
+          const connId = e.target.getAttribute("data-id");
+          const btn = e.target;
+          const container = document.getElementById(`sku-swap-${connId}`);
+          const skuId = container.querySelector(".sku-select").value;
+          const qty = parseFloat(container.querySelector(".qty-input").value);
+          const conn = connections.find(c => c.id === connId);
+          const sku = allSkus.find(s => s.id === skuId);
+
+          if (!sku || isNaN(qty) || qty <= 0) return;
+
+          btn.disabled = true;
+          btn.innerText = "Saving...";
+
+          try {
+            await addDoc(collection(db, "transactions"), {
+              vendorId,
+              residentId: conn.residentId,
+              connectionId: connId,
+              skuId: skuId,
+              skuName: sku.name,
+              rate: sku.rate,
+              qty: qty,
+              total: sku.rate * qty,
+              type: "delivery",
+              timestamp: new Date().toISOString(),
+              date: new Date().toISOString().split("T")[0]
+            });
+
+            document.getElementById(`delivery-${connId}`).classList.add("delivered");
+            btn.innerText = "✓ Delivered";
+            container.style.display = "none";
+          } catch (error) {
+            console.error(error);
+            alert("Failed to log delivery.");
+            btn.disabled = false;
+            btn.innerText = "Mark Delivered";
+          }
+        }
+      });
+
+      // SKU Management
+      async function loadSkus() {
+        try {
+          const q = query(collection(db, "skus"), where("vendorId", "==", vendorId));
+          const snap = await getDocs(q);
+          skuList.innerHTML = "";
+          allSkus = [];
+          if (snap.empty) {
+            skuList.innerHTML = "<li>No SKUs added yet.</li>";
+          } else {
+            snap.forEach(doc => {
+              const data = doc.data();
+              const sku = { id: doc.id, ...data };
+              allSkus.push(sku);
+              const li = document.createElement("li");
+              li.className = "item";
+              li.innerHTML = `
+                <div class="info">
+                  <h3>${data.name}</h3>
+                  <p>Rate: ₹${data.rate}</p>
+                </div>
+                <button class="btn btn-danger btn-sm delete-sku-btn" data-id="${doc.id}">Delete</button>
+              `;
+              skuList.appendChild(li);
+            });
+          }
+        } catch (error) {
+          console.error(error);
+          skuList.innerHTML = "<li>Error loading SKUs.</li>";
+        }
+      }
+
+      addSkuBtn.addEventListener("click", async () => {
+        const name = skuNameInput.value.trim();
+        const rate = parseFloat(skuRateInput.value);
+        if (!name || isNaN(rate)) return;
+
+        addSkuBtn.disabled = true;
+        try {
+          await addDoc(collection(db, "skus"), {
+            vendorId,
+            name,
+            rate,
+            createdAt: new Date().toISOString()
+          });
+          skuNameInput.value = "";
+          skuRateInput.value = "";
+          loadSkus();
+        } catch (error) {
+          console.error(error);
+          alert("Failed to add SKU.");
+        } finally {
+          addSkuBtn.disabled = false;
+        }
+      });
+
+      skuList.addEventListener("click", async (e) => {
+        if (e.target.classList.contains("delete-sku-btn")) {
+          const id = e.target.getAttribute("data-id");
+          if (!confirm("Are you sure?")) return;
+          try {
+            await deleteDoc(doc(db, "skus", id));
+            loadSkus();
+          } catch (error) {
+            console.error(error);
+          }
+        }
+      });
+
+      async function loadRequests() {
+        try {
+          const q = query(
+            collection(db, "connection_requests"),
+            where("vendorId", "==", vendorId),
+            where("status", "==", "pending")
+          );
+          const snap = await getDocs(q);
+          
+          pendingList.innerHTML = "";
+          if (snap.empty) {
+            pendingList.innerHTML = "<li>No pending requests.</li>";
+          } else {
+            for (const requestDoc of snap.docs) {
+              const requestData = requestDoc.data();
+              
+              // Fetch resident details
+              const residentSnap = await getDoc(doc(db, "residents", requestData.residentId));
+              const residentData = residentSnap.exists() ? residentSnap.data() : { name: "Unknown", flat: "N/A" };
+
+              const li = document.createElement("li");
+              li.className = "item";
+              li.style.flexDirection = "column";
+              li.style.alignItems = "flex-start";
+              
+              const isUnverified = residentData.status === "unverified";
+              const warningHtml = isUnverified ? '<div style="color: #856404; background-color: #fff3cd; border: 1px solid #ffeeba; padding: 5px 10px; border-radius: 4px; margin-bottom: 10px; font-size: 0.8rem; width: 100%;">⚠️ <strong>Unverified Profile</strong>: Verification will occur upon your approval. Please confirm address at doorstep.</div>' : '';
+
+              const skuOptions = allSkus.map(s => `<option value="${s.id}">${s.name} (₹${s.rate})</option>`).join("");
+
+              li.innerHTML = `
+                ${warningHtml}
+                <div class="info" style="width: 100%; display: flex; justify-content: space-between;">
+                  <div>
+                    <h3>${residentData.name}</h3>
+                    <p>Flat: ${residentData.flat} | Society: ${residentData.society}</p>
+                  </div>
+                  <button class="btn btn-approve approve-request-btn" data-id="${requestDoc.id}">Approve</button>
+                </div>
+              `;
+              pendingList.appendChild(li);
+            }
+          }
+        } catch (error) {
+          console.error(error);
+          pendingList.innerHTML = "<li>Error loading requests.</li>";
+        }
+      }
+
+      async function loadCustomers() {
+        try {
+          const q = query(
+            collection(db, "connection_requests"),
+            where("vendorId", "==", vendorId),
+            where("status", "==", "approved")
+          );
+          const snap = await getDocs(q);
+          
+          customerList.innerHTML = "";
+          if (snap.empty) {
+            customerList.innerHTML = "<li>No customers linked yet.</li>";
+          } else {
+            for (const requestDoc of snap.docs) {
+              const requestData = requestDoc.data();
+              const residentSnap = await getDoc(doc(db, "residents", requestData.residentId));
+              const residentData = residentSnap.exists() ? residentSnap.data() : { name: "Unknown", flat: "N/A" };
+
+              const li = document.createElement("li");
+              li.className = "item";
+              li.innerHTML = `
+                <div class="info">
+                  <h3>${residentData.name}</h3>
+                  <p>Flat: ${residentData.flat}</p>
+                </div>
+              `;
+              customerList.appendChild(li);
+            }
+          }
+        } catch (error) {
+          console.error(error);
+          customerList.innerHTML = "<li>Error loading customers.</li>";
+        }
+      }
+
+      // Approve logic
+      pendingList.addEventListener("click", async (e) => {
+        if (e.target.classList.contains("approve-request-btn")) {
+          const requestId = e.target.getAttribute("data-id");
+          const btn = e.target;
+
+          btn.disabled = true;
+          btn.innerText = "Approving...";
+
+          try {
+            const requestRef = doc(db, "connection_requests", requestId);
+            const requestSnap = await getDoc(requestRef);
+            const requestData = requestSnap.data();
+
+            // Update Connection Request (Removed default order)
+            await updateDoc(requestRef, {
+              status: "approved",
+              approvedAt: new Date().toISOString()
+            });
+
+            // Vouch for Resident (Atomic-ish Verification)
+            const residentRef = doc(db, "residents", requestData.residentId);
+            const residentSnap = await getDoc(residentRef);
+            if (residentSnap.exists() && residentSnap.data().status === "unverified") {
+              await updateDoc(residentRef, {
+                status: "verified",
+                verifiedBy: vendorId,
+                verifiedAt: new Date().toISOString()
+              });
+              alert("Resident verified and approved!");
+            } else {
+              alert("Connection approved!");
+            }
+
+            loadRequests();
+            loadCustomers();
+          } catch (error) {
+            console.error(error);
+            alert("Failed to approve resident.");
+            btn.disabled = false;
+            btn.innerText = "Approve";
+          }
+        }
+      });
+
+      async function init() {
+        await loadSkus();
+        loadResidentRequests();
+        loadRequests();
+        loadCustomers();
+        loadDailyRun();
+        showDashboard();
+      }
+
+      init();
+    </script>
+  </body>
+</html>
